@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AKSHIT PARAS KHARCHA</title>
+<meta name="description" content="Daily expense and monthly budget tracker in Hindi and English.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#16193A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AP Kharcha">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a pocket ledger. Big "left to spend" number on top, then add-expense form, category bars, and the dated list. Indigo ink with a saffron rupee accent. */
+:root{
+  --bg:#F2F4FA; --panel:#FFFFFF; --ink:#16193A; --muted:#626787; --line:#DCE0EF;
+  --acc:#E8890C; --on-acc:#FFFFFF; --ok:#1E8E5A; --bad:#D6383F; --track:#E6E9F4; --chip:#EEF0FA;
+  --font:"Poppins","Nirmala UI","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0F1226; --panel:#181C38; --ink:#ECEEFB; --muted:#9AA0C4; --line:#2A2F54;
+  --acc:#FFA630; --on-acc:#1A1203; --ok:#4CC58A; --bad:#FF6B72; --track:#242949; --chip:#222748; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0F1226; --panel:#181C38; --ink:#ECEEFB; --muted:#9AA0C4; --line:#2A2F54;
+  --acc:#FFA630; --on-acc:#1A1203; --ok:#4CC58A; --bad:#FF6B72; --track:#242949; --chip:#222748; color-scheme:dark }
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;-webkit-tap-highlight-color:transparent}
+img{max-width:100%}
+[hidden]{display:none!important}
+input,select{font-size:16px}
+button,input{touch-action:manipulation}
+.install{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--panel);border:1.5px solid var(--acc);border-radius:14px;padding:10px 14px}
+.install p{margin:0;font-weight:500}
+.install .row{display:flex;gap:8px;flex-wrap:wrap}
+.offline{color:var(--acc);font-weight:600;font-size:.8rem}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 48px}
+.wrap{max-width:720px;margin:0 auto;display:grid;gap:16px}
+h1,h2{margin:0;line-height:1.15}
+h1{font-size:1.35rem;font-weight:700;letter-spacing:.01em}
+h1 span{color:var(--acc)}
+h2{font-size:1rem;font-weight:600}
+.label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+:lang(hi) .label{letter-spacing:.02em;font-size:.8rem;text-transform:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 16px;font-weight:600}
+button:hover{border-color:var(--ink)}
+button.go{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-width:0}
+
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.lang{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;padding:3px;background:var(--panel)}
+.lang button{border:0;border-radius:999px;padding:4px 14px;font-size:.85rem;background:transparent}
+.lang button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+
+.hero{background:var(--ink);color:var(--bg);border-radius:20px;padding:22px;display:grid;gap:12px}
+.hero .label{color:color-mix(in srgb,var(--bg) 65%,transparent)}
+.left{font-size:clamp(2.4rem,11vw,3.6rem);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.left.neg{color:#FF8A8F}
+.hero .meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.85rem}
+.meter{height:10px;background:color-mix(in srgb,var(--bg) 22%,transparent);border-radius:5px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--acc);border-radius:5px;transition:width .35s}
+.meter i.over{background:#FF6B72}
+.hero .bud{display:flex;gap:8px;align-items:center;font-size:.85rem;flex-wrap:wrap}
+.hero .bud input{width:8.5rem;background:transparent;border-color:color-mix(in srgb,var(--bg) 35%,transparent);color:var(--bg);padding:6px 10px}
+
+.panel{background:var(--panel);border-radius:18px;padding:18px;display:grid;gap:14px;min-width:0}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form .full{grid-column:1/-1}
+@media (max-width:420px){.form{grid-template-columns:minmax(0,1fr)}}
+.form label{display:grid;gap:4px;font-size:.82rem;font-weight:500;color:var(--muted);min-width:0}
+.amt{font-size:1.4rem;font-weight:600;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:6px 12px;border-radius:999px;font-size:.85rem;background:var(--chip);border-color:transparent}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+
+.cat{display:grid;grid-template-columns:7.5rem 1fr auto;gap:10px;align-items:center;font-size:.88rem}
+@media (max-width:420px){.cat{grid-template-columns:5.8rem 1fr auto}}
+.cat .bar{height:10px;background:var(--track);border-radius:5px;overflow:hidden}
+.cat .bar i{display:block;height:100%;background:var(--acc);border-radius:5px}
+.cat b{font-variant-numeric:tabular-nums;font-weight:600}
+.cats{display:grid;gap:8px}
+
+.tabs{display:flex;gap:6px}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.list{list-style:none;margin:0;padding:0;display:grid}
+.item{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .n{font-weight:500;overflow-wrap:anywhere}
+.item .s{font-size:.78rem;color:var(--muted)}
+.item .a{font-weight:600;font-variant-numeric:tabular-nums}
+.item button{padding:4px 10px;font-size:.78rem;border-radius:8px}
+.empty{color:var(--muted);text-align:center;padding:14px 0}
+.sample{font-size:.8rem;color:var(--acc);border:1.5px dashed var(--acc);border-radius:10px;padding:6px 10px}
+footer{font-size:.78rem;color:var(--muted);text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .3s;max-width:calc(100vw - 32px);text-align:center}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="install" id="install-bar" hidden>
+    <p id="inst-msg"></p>
+    <div class="row"><button class="go" id="install-btn"></button><button id="install-later"></button></div>
+  </div>
+  <span class="offline" id="offline" hidden></span>
+  <div class="top">
+    <h1 data-i="title">AKSHIT PARAS <span>KHARCHA</span></h1>
+    <div class="lang" role="group" aria-label="Language / भाषा">
+      <button id="lang-hi" lang="hi">हिंदी</button><button id="lang-en" lang="en">English</button>
+    </div>
+  </div>
+
+  <section class="hero" aria-labelledby="left-l">
+    <div class="label" id="left-l"></div>
+    <div class="left" id="left">₹0</div>
+    <div class="meter"><i id="meter"></i></div>
+    <div class="meta"><span id="spent-t"></span><span id="perday"></span></div>
+    <div class="bud"><label for="budget" id="bud-l"></label><input id="budget" type="number" inputmode="numeric" min="0" step="100"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="add-h">
+    <h2 id="add-h"></h2>
+    <form class="form" id="form" novalidate>
+      <label class="full" for="amt"><span id="amt-l"></span><input class="amt" id="amt" type="number" inputmode="decimal" min="1" step="any" placeholder="0"></label>
+      <div class="full"><div class="label" id="cat-l" style="margin-bottom:6px"></div><div class="chips" id="chips" role="group"></div></div>
+      <label for="note"><span id="note-l"></span><input id="note" type="text" maxlength="40"></label>
+      <label for="date"><span id="date-l"></span><input id="date" type="date"></label>
+      <button class="go full" type="submit" id="add-b"></button>
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="by-h">
+    <h2 id="by-h"></h2>
+    <div class="cats" id="cats"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="list-h">
+    <div class="top"><h2 id="list-h"></h2>
+      <div class="tabs" role="group"><button id="tab-m" aria-pressed="true"></button><button id="tab-t" aria-pressed="false"></button></div></div>
+    <ul class="list" id="list"></ul>
+    <div class="sample" id="sample" hidden></div>
+  </section>
+
+  <footer id="foot"></footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const KEY = "ap-kharcha-v1";
+  let S; try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ S = {}; }
+  const pad = n => String(n).padStart(2,"0");
+  const dk = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+  const now = new Date(), TODAY = dk(now), MONTH = TODAY.slice(0,7);
+  const ago = n => { const d=new Date(); d.setDate(d.getDate()-n); return dk(d); };
+  if (!S.items){
+    S = {lang:"hi", budget:15000, sample:true, cat:"food", view:"month", items:[
+      {id:1,a:120,c:"food",n:"Lunch",d:TODAY},{id:2,a:60,c:"travel",n:"Auto",d:TODAY},
+      {id:3,a:850,c:"bills",n:"Mobile recharge",d:ago(1)},{id:4,a:340,c:"food",n:"Groceries",d:ago(2)},
+      {id:5,a:499,c:"shop",n:"T-shirt",d:ago(3)},{id:6,a:200,c:"fun",n:"Movie snacks",d:ago(4)}].filter(x=>x.d.slice(0,7)===MONTH)};
+  }
+  S.lang = S.lang||"hi"; S.view = S.view||"month"; S.cat = S.cat||"food";
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
+  const toast = m => { const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2200); };
+  const inr = n => "₹" + Math.round(n).toLocaleString("en-IN");
+
+  const CATS = [["food","खाना","Food"],["travel","सफ़र","Travel"],["bills","बिल","Bills"],["shop","ख़रीदारी","Shopping"],["fun","मनोरंजन","Fun"],["health","सेहत","Health"],["other","अन्य","Other"]];
+  const W = {
+    en:{title:'AKSHIT PARAS <span>KHARCHA</span>',left:"Left to spend this month",over:"Over budget by",spent:"Spent {a} of {b}",perday:"{a} per day left",perdayNone:"Month is over",
+      budget:"Monthly budget ₹",add:"Add expense",amt:"Amount (₹)",cat:"Category",note:"Note (optional)",date:"Date",addBtn:"Add expense",
+      by:"Where it went this month",list:"Expenses",tabM:"This month",tabT:"Today",del:"Delete",sure:"Sure?",
+      empty:"No expenses yet. Add your first one above.",emptyBy:"Nothing spent this month yet.",
+      sample:"Sample expenses shown. Your first entry replaces them.",added:"{a} added.",bad:"Enter an amount above 0.",deleted:"Expense deleted.",
+      foot:"Saved on this phone only. Clearing browser data erases it.",inst:"Install AKSHIT PARAS KHARCHA for one-tap access and offline use.",instB:"Install app",instL:"Not now",off:"Offline: everything still works"},
+    hi:{title:'AKSHIT PARAS <span>KHARCHA</span>',left:"इस महीने खर्च के लिए बचे",over:"बजट से ज़्यादा खर्च",spent:"{b} में से {a} खर्च",perday:"रोज़ ₹ बचे: {a}",perdayNone:"महीना पूरा हुआ",
+      budget:"महीने का बजट ₹",add:"खर्च जोड़ें",amt:"रकम (₹)",cat:"श्रेणी",note:"नोट (ज़रूरी नहीं)",date:"तारीख़",addBtn:"खर्च जोड़ें",
+      by:"इस महीने पैसा कहाँ गया",list:"खर्चे",tabM:"इस महीने",tabT:"आज",del:"हटाएँ",sure:"पक्का?",
+      empty:"अभी कोई खर्च नहीं। ऊपर अपना पहला खर्च जोड़िए।",emptyBy:"इस महीने अभी कुछ खर्च नहीं हुआ।",
+      sample:"यह उदाहरण वाले खर्चे हैं। आपकी पहली एंट्री जुड़ते ही हट जाएँगे।",added:"{a} जोड़ा गया।",bad:"0 से ज़्यादा रकम डालिए।",deleted:"खर्च हटा दिया।",
+      foot:"डेटा सिर्फ़ इसी फ़ोन में सेव होता है। ब्राउज़र का डेटा मिटाने पर यह भी मिट जाएगा।",inst:"AKSHIT PARAS KHARCHA इंस्टॉल कीजिए। एक टैप में खुलेगा और बिना इंटरनेट भी चलेगा।",instB:"ऐप इंस्टॉल करें",instL:"अभी नहीं",off:"इंटरनेट नहीं है, फिर भी सब चलेगा"}
+  };
+  const t = (k,v) => { let s=(W[S.lang]||W.en)[k]; if(v) for(const x in v) s=s.replace("{"+x+"}",v[x]); return s; };
+  const catName = id => { const c=CATS.find(x=>x[0]===id)||CATS[6]; return S.lang==="hi"?c[1]:c[2]; };
+  const loc = () => S.lang==="hi" ? "hi-IN" : "en-IN";
+
+  function render(){
+    document.documentElement.lang = S.lang;
+    $("title") ;
+    document.querySelector("h1").innerHTML = t("title");
+    $("lang-hi").setAttribute("aria-pressed",S.lang==="hi"); $("lang-en").setAttribute("aria-pressed",S.lang==="en");
+    $("left-l").textContent=t("left"); $("bud-l").textContent=t("budget"); $("add-h").textContent=t("add");
+    $("amt-l").textContent=t("amt"); $("cat-l").textContent=t("cat"); $("note-l").textContent=t("note"); $("date-l").textContent=t("date");
+    $("add-b").textContent=t("addBtn"); $("by-h").textContent=t("by"); $("list-h").textContent=t("list");
+    $("tab-m").textContent=t("tabM"); $("tab-t").textContent=t("tabT"); $("foot").textContent=t("foot"); $("inst-msg").textContent=t("inst"); $("install-btn").textContent=t("instB"); $("install-later").textContent=t("instL"); $("offline").textContent=t("off");
+    $("tab-m").setAttribute("aria-pressed",S.view==="month"); $("tab-t").setAttribute("aria-pressed",S.view==="today");
+    $("budget").value = S.budget||"";
+
+    const month = S.items.filter(x=>x.d.slice(0,7)===MONTH);
+    const spent = month.reduce((a,x)=>a+x.a,0), bud = +S.budget||0, left = bud-spent;
+    const L=$("left"); L.textContent = (left<0?"−":"")+inr(Math.abs(left)); L.classList.toggle("neg",left<0);
+    $("left-l").textContent = left<0 ? t("over") : t("left");
+    $("meter").style.width = (bud? Math.min(100,spent/bud*100):0)+"%"; $("meter").classList.toggle("over",left<0);
+    $("spent-t").textContent = t("spent",{a:inr(spent),b:inr(bud)});
+    const dim = new Date(now.getFullYear(),now.getMonth()+1,0).getDate(), rem = dim-now.getDate()+1;
+    $("perday").textContent = left>0 ? t("perday",{a:inr(left/rem)}) : "";
+
+    $("chips").innerHTML="";
+    CATS.forEach(c=>{ const b=document.createElement("button"); b.type="button"; b.textContent=catName(c[0]); b.setAttribute("aria-pressed",S.cat===c[0]);
+      b.addEventListener("click",()=>{ S.cat=c[0]; save(); render(); }); $("chips").appendChild(b); });
+    $("note").placeholder = S.lang==="hi" ? "जैसे: दोपहर का खाना" : "e.g. Lunch";
+    if(!$("date").value) $("date").value = TODAY;
+
+    // categories
+    const tot={}; month.forEach(x=>tot[x.c]=(tot[x.c]||0)+x.a);
+    const rows = Object.entries(tot).sort((a,b)=>b[1]-a[1]), max = rows.length?rows[0][1]:1;
+    $("cats").innerHTML = rows.length ? "" : '<div class="empty">'+t("emptyBy")+'</div>';
+    rows.forEach(([c,v])=>{ const d=document.createElement("div"); d.className="cat";
+      d.innerHTML='<span></span><div class="bar"><i style="width:'+(v/max*100)+'%"></i></div><b>'+inr(v)+'</b>'; d.firstChild.textContent=catName(c); $("cats").appendChild(d); });
+
+    // list
+    const shown = (S.view==="today" ? S.items.filter(x=>x.d===TODAY) : month).slice().sort((a,b)=> b.d.localeCompare(a.d) || b.id-a.id);
+    $("list").innerHTML = shown.length ? "" : '<li class="empty">'+t("empty")+'</li>';
+    shown.slice(0,40).forEach(x=>{
+      const li=document.createElement("li"); li.className="item";
+      li.innerHTML='<div><div class="n"></div><div class="s"></div></div><span class="a">'+inr(x.a)+'</span><button type="button"></button>';
+      li.querySelector(".n").textContent = x.n || catName(x.c);
+      li.querySelector(".s").textContent = catName(x.c)+" · "+new Date(x.d+"T00:00").toLocaleDateString(loc(),{day:"numeric",month:"short"});
+      const b=li.querySelector("button"); b.textContent=t("del");
+      b.addEventListener("click",()=>{
+        if(b.dataset.a){ S.items=S.items.filter(y=>y!==x); save(); render(); toast(t("deleted")); }
+        else { b.dataset.a=1; b.textContent=t("sure"); setTimeout(()=>{ if(b.isConnected){ delete b.dataset.a; b.textContent=t("del"); } },3000); }
+      });
+      $("list").appendChild(li);
+    });
+    $("sample").hidden = !S.sample; $("sample").textContent = t("sample");
+  }
+
+  $("form").addEventListener("submit",e=>{
+    e.preventDefault();
+    const a=Math.round(+$("amt").value*100)/100;
+    if(!(a>0)){ toast(t("bad")); $("amt").focus(); return; }
+    if(S.sample){ S.sample=false; S.items=[]; }
+    S.items.push({id:Date.now(),a,c:S.cat,n:$("note").value.trim(),d:$("date").value||TODAY});
+    save(); $("amt").value=""; $("note").value=""; render(); toast(t("added",{a:inr(a)}));
+  });
+  $("budget").addEventListener("input",e=>{ S.budget=+e.target.value||0; save(); render(); $("budget").focus(); });
+  $("lang-hi").addEventListener("click",()=>{ S.lang="hi"; save(); render(); });
+  $("lang-en").addEventListener("click",()=>{ S.lang="en"; save(); render(); });
+  $("tab-m").addEventListener("click",()=>{ S.view="month"; save(); render(); });
+  $("tab-t").addEventListener("click",()=>{ S.view="today"; save(); render(); });
+  render();
+})();
+</script>
+
+<script>
+(function(){
+  if ("serviceWorker" in navigator) addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(e){ console.warn(e); }); });
+  var def=null, bar=document.getElementById("install-bar"), no=false;
+  try { no = localStorage.getItem("apk-install-no")==="1"; } catch(e){}
+  var standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone===true;
+  addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); def=e; if(!standalone && !no) bar.hidden=false; });
+  document.getElementById("install-btn").addEventListener("click", function(){ if(!def) return; def.prompt(); def.userChoice.finally(function(){ def=null; bar.hidden=true; }); });
+  document.getElementById("install-later").addEventListener("click", function(){ bar.hidden=true; try{ localStorage.setItem("apk-install-no","1"); }catch(e){} });
+  addEventListener("appinstalled", function(){ bar.hidden=true; });
+  var off=document.getElementById("offline"); function net(){ off.hidden=navigator.onLine; } addEventListener("online",net); addEventListener("offline",net); net();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});
+})();
+</script>
+</body>
+</html>
